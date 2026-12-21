@@ -19,3 +19,9 @@ Android application source project. Display name: **Tape Calculator**.
 Open GitHub Actions and run **Build Tape Calculator APK**. Download the `Tape-Calculator-APK` artifact. It contains `app-debug.apk`.
 
 Local build requirements: JDK 17, Gradle 8.9, Android SDK platform 35 and build-tools 35.0.0. Run `gradle assembleDebug` from this folder.
+
+
+### Version 1.0.3 changes
+- A new number entered after `=` starts an independent calculation; press an operator first to continue from the displayed result.
+- `G` adds or updates a single Grand Total row in the tape without changing the current calculator display. The Grand Total row is excluded from subsequent Grand Total sums.
+- Use the moon/sun button in the title bar to switch between light and dark themes. The choice is saved.

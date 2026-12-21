@@ -25,9 +25,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private final int navy = Color.rgb(20,33,61), blue = Color.rgb(36,87,197), pale = Color.rgb(242,245,250), ink = Color.rgb(28,36,52);
+    private int navy, blue, pale, ink, card, muted, lineColor;
+    private boolean darkMode = false;
     private LinearLayout root, tape;
-    private TextView display, totalView, tapeTitle;
+    private TextView display, tapeTitle;
     private final ArrayList<Entry> entries = new ArrayList<>();
     private String current = "0", pending = null;
     private BigDecimal accumulator = null;
@@ -42,13 +43,18 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        // Keep Android status/navigation bars outside the app content area.
-        getWindow().setStatusBarColor(navy);
-        getWindow().setNavigationBarColor(navy);
+        // Respect Android system bars and keep app content below/above them.
         getWindow().getDecorView().setSystemUiVisibility(0);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         prefs=getSharedPreferences("tape_data",MODE_PRIVATE);
+        darkMode=prefs.getBoolean("dark_mode",false); applyPalette();
         loadEntries(); buildUi(); renderTape(); updateDisplay();
+    }
+
+
+    private void applyPalette(){
+        if(darkMode){ navy=0xff101827; blue=0xff8ab4ff; pale=0xff0b1220; ink=0xffedf2fa; card=0xff172235; muted=0xffaab6c8; lineColor=0xff2b3a50; }
+        else { navy=0xff14213d; blue=0xff2457c5; pale=0xfff2f5fa; ink=0xff1c2434; card=Color.WHITE; muted=0xff758096; lineColor=0xffedf0f5; }
     }
 
     private void saveEntries(){
@@ -66,20 +72,26 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14),dp(8),dp(14),dp(8));
         root.setBackgroundColor(pale);
+        getWindow().setStatusBarColor(navy); getWindow().setNavigationBarColor(navy);
+        getWindow().getDecorView().setSystemUiVisibility(darkMode ? 0 : View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         setContentView(root);
 
+        LinearLayout titleBar = new LinearLayout(this); titleBar.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
-        title.setText("Tape Calculator"); title.setTextColor(navy);
-        title.setTextSize(22); title.setTypeface(null,Typeface.BOLD);
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        root.addView(title,new LinearLayout.LayoutParams(-1,dp(38)));
+        title.setText("Tape Calculator"); title.setTextColor(ink);
+        title.setTextSize(22); title.setTypeface(null,Typeface.BOLD); title.setGravity(Gravity.CENTER_VERTICAL);
+        titleBar.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));
+        Button theme = smallButton(darkMode ? "☀" : "☾", card, ink);
+        theme.setTextSize(20); theme.setOnClickListener(v->{ darkMode=!darkMode; prefs.edit().putBoolean("dark_mode",darkMode).apply(); applyPalette(); buildUi(); renderTape(); updateDisplay(); });
+        titleBar.addView(theme,new LinearLayout.LayoutParams(dp(48),dp(40)));
+        root.addView(titleBar,new LinearLayout.LayoutParams(-1,dp(44)));
 
         LinearLayout resultCard = new LinearLayout(this);
         resultCard.setOrientation(LinearLayout.VERTICAL);
         resultCard.setPadding(dp(14),dp(6),dp(14),dp(6));
-        resultCard.setBackground(bg(Color.WHITE,16));
+        resultCard.setBackground(bg(card,16));
         TextView small = new TextView(this); small.setText("نمایشگر");
-        small.setTextColor(0xff758096); small.setTextSize(11); resultCard.addView(small);
+        small.setTextColor(muted); small.setTextSize(11); resultCard.addView(small);
         display = new TextView(this); display.setTextColor(ink); display.setTextSize(27);
         display.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);
         display.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
@@ -97,15 +109,9 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(false);
         tape = new LinearLayout(this); tape.setOrientation(LinearLayout.VERTICAL);
-        tape.setPadding(dp(9),dp(6),dp(9),dp(6)); tape.setBackground(bg(Color.WHITE,14));
+        tape.setPadding(dp(9),dp(6),dp(9),dp(6)); tape.setBackground(bg(card,14));
         scroll.addView(tape);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-
-        totalView = new TextView(this); totalView.setTextColor(blue); totalView.setTextSize(15);
-        totalView.setTypeface(null,Typeface.BOLD); totalView.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        totalView.setPadding(dp(12),0,dp(12),0); totalView.setBackground(bg(0xffe8efff,12));
-        LinearLayout.LayoutParams totalParams=new LinearLayout.LayoutParams(-1,dp(38));
-        totalParams.setMargins(0,dp(5),0,dp(3)); root.addView(totalView,totalParams);
 
         String[][] keys={{"7","8","9","÷"},{"4","5","6","×"},{"1","2","3","−"},{"±","0",".","+"},{"⌫","C","G","="}};
         for(String[] row:keys){
@@ -116,14 +122,14 @@ public class MainActivity extends Activity {
         }
     }
 
-    private Button keyButton(String s){ boolean accent = "+−×÷=G".contains(s); Button b=smallButton(s, accent?blue:Color.WHITE, accent?Color.WHITE:ink); b.setTextSize(s.length()>1?15:21); b.setTypeface(null,Typeface.BOLD); b.setOnClickListener(v->press(s)); return b; }
+    private Button keyButton(String s){ boolean accent = "+−×÷=G".contains(s); Button b=smallButton(s, accent?blue:card, accent?(darkMode?0xff0b1220:Color.WHITE):ink); b.setTextSize(s.length()>1?15:21); b.setTypeface(null,Typeface.BOLD); b.setOnClickListener(v->press(s)); return b; }
     private Button smallButton(String s,int color,int text){ Button b=new Button(this); b.setText(s); b.setAllCaps(false); b.setTextColor(text); b.setTextSize(12); b.setPadding(dp(8),0,dp(8),0); b.setBackground(bg(color,10)); return b; }
     private GradientDrawable bg(int c,int r){ GradientDrawable d=new GradientDrawable(); d.setColor(c); d.setCornerRadius(dp(r)); return d; }
     private int dp(int n){ return (int)(n*getResources().getDisplayMetrics().density+0.5f); }
 
     private void press(String k){
-        if(k.matches("[0-9]")){ if(startNew || current.equals("0")) current=k; else if(current.length()<18) current+=k; startNew=false; }
-        else if(k.equals(".")){ if(startNew){current="0.";startNew=false;} else if(!current.contains(".")) current+="."; }
+        if(k.matches("[0-9]")){ if(startNew || current.equals("0")){ if(startNew && pending==null) accumulator=null; current=k; } else if(current.length()<18) current+=k; startNew=false; }
+        else if(k.equals(".")){ if(startNew){ if(pending==null) accumulator=null; current="0.";startNew=false;} else if(!current.contains(".")) current+="."; }
         else if(k.equals("C")){ current="0"; pending=null; accumulator=null; startNew=true; }
         else if(k.equals("⌫")){ if(!startNew && current.length()>1) current=current.substring(0,current.length()-1); else current="0"; }
         else if(k.equals("±")){ if(!current.equals("0")) current=current.startsWith("-")?current.substring(1):"-"+current; }
@@ -154,8 +160,8 @@ public class MainActivity extends Activity {
         for(int i=0;i<entries.size();i++) if("G".equals(entries.get(i).op)){ gIndex=i; break; }
         Entry grand=new Entry("", "G", "", sum);
         if(gIndex>=0) entries.set(gIndex,grand); else entries.add(grand);
-        saveEntries(); current=plain(sum); accumulator=sum; pending=null; startNew=true;
-        renderTape(); updateDisplay();
+        saveEntries();
+        renderTape();
     }
     private void updateDisplay(){ display.setText((pending==null?"":pending+"   ")+fmtSafe(current)); }
     private String fmtSafe(String s){ try{return fmt(new BigDecimal(s));}catch(Exception e){return s;} }
@@ -166,7 +172,7 @@ public class MainActivity extends Activity {
         tape.removeAllViews();
         if(entries.isEmpty()){
             TextView empty=new TextView(this); empty.setText("هنوز عملیاتی ثبت نشده است");
-            empty.setTextColor(0xff8992a3); empty.setGravity(Gravity.CENTER);
+            empty.setTextColor(muted); empty.setGravity(Gravity.CENTER);
             empty.setPadding(0,dp(18),0,dp(18)); tape.addView(empty);
         }
         for(int i=0;i<entries.size();i++){
@@ -190,12 +196,10 @@ public class MainActivity extends Activity {
                 Toast.makeText(this,"عملیات برای اصلاح بارگذاری شد؛ عدد را تغییر دهید و مساوی را بزنید.",Toast.LENGTH_LONG).show();
             });
             tape.addView(row);
-            View divider=new View(this); divider.setBackgroundColor(0xffedf0f5);
+            View divider=new View(this); divider.setBackgroundColor(lineColor);
             tape.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
         }
-        BigDecimal sum=BigDecimal.ZERO;
-        for(Entry e:entries) if(!"G".equals(e.op)) sum=sum.add(e.result);
-        totalView.setText("جمع کل G  =  "+fmt(sum));
+
     }
 
 }
